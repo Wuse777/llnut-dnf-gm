@@ -23,7 +23,13 @@ def check():
     version=tomllib.loads((ROOT/'pyproject.toml').read_text(encoding='utf-8'))['project']['version']
     files=[ROOT/p for p in DOCS]+[ROOT/f'docs/releases/v{version}.md']
     for path in files:
-        text=path.read_text(encoding='utf-8')
+        try:
+            text=path.read_text(encoding='utf-8')
+        except UnicodeDecodeError:
+            errors.append(f'{path.relative_to(ROOT)}: invalid UTF-8 encoding')
+            continue
+        if '\ufffd' in text:
+            errors.append(f'{path.relative_to(ROOT)}: contains Unicode replacement characters (U+FFFD); restore the original UTF-8 text')
         targets=re.findall(r'\]\(([^\s)]+)(?:\s+"[^"]*")?\)',text)
         targets+=re.findall(r'(?:src|href)="([^"]+)"',text)
         for target in targets:
